@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Vendor Notes Management</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; margin: 0; padding: 0; background-color: #f8f9fa;}
+        header { background-color: white; padding: 1rem 1.5rem; border-bottom: 1px solid #dee2e6; box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,.075); }
+        header h1 { margin: 0; font-size: 1.5rem; }
+        .main-container { display: flex; height: calc(100vh - 155px); margin: 1.5rem; }
+        .panel { background-color: white; border: 1px solid #dee2e6; border-radius: 0.25rem; }
+        .vendors-panel { width: 30%; margin-right: 1.5rem; display: flex; flex-direction: column; }
+        .notes-panel { width: 70%; display: flex; flex-direction: column; }
+        .panel-header { padding: 0.75rem 1.25rem; background-color: #f1f3f5; border-bottom: 1px solid #dee2e6; }
+        .panel-header h2 { margin: 0; font-size: 1.1rem; }
+        .panel-body { padding: 0; overflow-y: auto; }
+        .list-group a { display: block; text-decoration: none; color: #212529; }
+        .list-group-item { padding: 0.75rem 1.25rem; border-bottom: 1px solid #e9ecef; cursor: pointer; }
+        .list-group-item:last-child { border-bottom: none; }
+        .list-group-item:hover { background-color: #e9ecef; }
+        .list-group-item.active { background-color: #007bff; color: white; border-color: #007bff; }
+        .list-group-item.active a { color: white; }
+        .actions { background-color: white; padding: 1rem 1.5rem; border-bottom: 1px solid #dee2e6; }
+        .btn { display: inline-block; font-weight: 400; text-align: center; vertical-align: middle; cursor: pointer; background-color: transparent; border: 1px solid transparent; padding: 0.375rem 0.75rem; font-size: 1rem; line-height: 1.5; border-radius: 0.25rem; transition: color .15s ease-in-out,background-color .15s ease-in-out,border-color .15s ease-in-out,box-shadow .15s ease-in-out; }
+        .btn-primary { color: #fff; background-color: #007bff; border-color: #007bff; }
+        .btn-secondary { color: #fff; background-color: #6c757d; border-color: #6c757d; }
+        .btn.disabled { background-color: #e9ecef; color: #6c757d; cursor: not-allowed; border-color: #ced4da; opacity: 0.65; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Vendor Notes</h1>
+    </header>
+
+    <div class="actions">
+        <a href="{% url 'vendor_notes:vendor_create' %}" class="btn btn-primary">Create</a>
+        {% if selected_vendor %}
+            <a href="{% url 'vendor_notes:vendor_edit' selected_vendor.id %}" id="edit-btn" class="btn btn-secondary">Edit</a>
+            <a href="#" id="delete-btn" class="btn btn-secondary">Delete</a>
+        {% else %}
+            <a href="#" id="edit-btn" class="btn btn-secondary disabled">Edit</a>
+            <a href="#" id="delete-btn" class="btn btn-secondary disabled">Delete</a>
+        {% endif %}
+    </div>
+
+    <div class="main-container">
+        <!-- Block 1: Vendor List -->
+        <div class="vendors-panel panel">
+            <div class="panel-header">
+                <h2>Vendors</h2>
+            </div>
+            <div class="panel-body list-group" id="vendor-list">
+                {% if vendors %}
+    {% for vendor in vendors %}
+        <a href="{% url 'vendor_notes:vendor_detail' vendor.id %}" data-vendor-id="{{ vendor.id }}" class="list-group-item {% if selected_vendor and selected_vendor.id == vendor.id %}active{% endif %}">
+            {{ vendor.vendor_name }}
+        </a>
+    {% endfor %}
+{% else %}
+    <div style="padding: 1.25rem;"><p>No vendors found.</p></div>
+{% endif %}
+            </div>
+        </div>
+
+        <!-- Block 2: Notes List -->
+        <div class="notes-panel panel">
+            <div class="panel-header">
+                <h2>Notes</h2>
+            </div>
+            <div class="panel-body list-group" id="note-list">
+                {% if selected_vendor %}
+                    {% for note in notes %}
+                        <div class="list-group-item">
+                            <h5 style="margin: 0 0 0.5rem 0;">{{ note.title }}</h5>
+                            <small><strong>Date:</strong> {{ note.date }}</small>
+                            <p style="margin-top: 0.5rem;">{{ note.content }}</p>
+                        </div>
+                    {% endfor %}
+                    {% if not notes %}
+                        <div style="padding: 1.25rem;"><p>No notes found for this vendor. Add one!</p></div>
+                    {% endif %}
+                {% else %}
+                    <div style="padding: 1.25rem;">
+                        <p>Select a vendor to see their notes.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+</body>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const vendorList = document.getElementById('vendor-list');
+    const noteList = document.getElementById('note-list');
+    const editButton = document.getElementById('edit-btn');
+    const deleteButton = document.getElementById('delete-btn');
+    let selectedVendorId = null;
+    let selectedNoteId = null;
+
+    // Initial state check
+    const initialSelectedVendor = vendorList.querySelector('.active');
+    if (initialSelectedVendor) {
+        selectedVendorId = initialSelectedVendor.dataset.vendorId;
+        updateActionButtons();
+    }
+
+
+    vendorList.addEventListener('click', function(event) {
+        const link = event.target.closest('a.list-group-item');
+        if (!link) return;
+
+        event.preventDefault(); 
+
+        selectedVendorId = link.dataset.vendorId;
+        const vendorUrl = link.href;
+        const apiUrl = `/vendor_notes/api/vendor/${selectedVendorId}/notes/`;
+
+        
+        const currentActive = vendorList.querySelector('.active');
+        if (currentActive) {
+            currentActive.classList.remove('active');
+        }
+        link.classList.add('active');
+        selectedNoteId = null;
+
+        noteList.innerHTML = '<div style="padding: 1.25rem;"><p>Loading notes...</p></div>';
+        fetch(apiUrl)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(notes => {
+                renderNotes(notes);
+                history.pushState({vendorId: selectedVendorId}, '', vendorUrl);
+                updateActionButtons();
+            })
+            .catch(error => {
+                console.error('Error fetching notes:', error);
+                noteList.innerHTML = '<div style="padding: 1.25rem;"><p>Error loading notes.</p></div>';
+            });
+    });
+
+    noteList.addEventListener('click', function(event) {
+        const noteItem = event.target.closest('.list-group-item');
+        if (!noteItem) return;
+
+        const currentActive = noteList.querySelector('.active');
+        if (currentActive) {
+            currentActive.classList.remove('active');
+        }
+        noteItem.classList.add('active');
+        selectedNoteId = noteItem.dataset.noteId;
+        updateActionButtons();
+    });
+
+    deleteButton.addEventListener('click', function(event) {
+        event.preventDefault();
+        if (deleteButton.classList.contains('disabled')) return;
+
+        let message = '';
+        let deleteUrl = '';
+        let isVendorDelete = false;
+
+        if (selectedNoteId) {
+            message = '確定刪除該Notes?';
+            deleteUrl = `/vendor_notes/api/note/delete/${selectedNoteId}/`;
+        } else if (selectedVendorId) {
+            message = '確定刪除該vendor?';
+            deleteUrl = `/vendor_notes/api/vendor/delete/${selectedVendorId}/`;
+            isVendorDelete = true;
+        } else {
+            return;
+        }
+
+        if (confirm(message)) {
+            const csrfToken = getCookie('csrftoken');
+            fetch(deleteUrl, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'Content-Type': 'application/json'
+                },
+            })
+            .then(response => {
+                if (response.ok) {
+                    if (isVendorDelete) {
+                        window.location.href = '/vendor_notes/';
+                    } else {
+                        // Remove the note from the UI
+                        const noteElement = noteList.querySelector(`[data-note-id="${selectedNoteId}"]`);
+                        if (noteElement) {
+                            noteElement.remove();
+                        }
+                        selectedNoteId = null;
+                        updateActionButtons();
+                    }
+                } else {
+                    alert('Failed to delete.');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while deleting.');
+            });
+        }
+    });
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    function renderNotes(notes) {
+        noteList.innerHTML = ''; 
+        if (notes.length > 0) {
+            notes.forEach(note => {
+                const noteEl = document.createElement('div');
+                noteEl.className = 'list-group-item';
+                noteEl.dataset.noteId = note.id;
+                noteEl.innerHTML = `
+                    <h5 style="margin: 0 0 0.5rem 0;">${escapeHTML(note.title)}</h5>
+                    <small><strong>Date:</strong> ${escapeHTML(note.date.toString())}</small>
+                    <p style="margin-top: 0.5rem;">${escapeHTML(note.content)}</p>
+                `;
+                noteList.appendChild(noteEl);
+            });
+        } else {
+            noteList.innerHTML = '<div style="padding: 1.25rem;"><p>No notes found for this vendor. Add one!</p></div>';
+        }
+    }
+
+    function updateActionButtons() {
+        // Edit button is enabled if a vendor is selected
+        if (selectedVendorId) {
+            editButton.classList.remove('disabled');
+            editButton.href = `/vendor_notes/vendor/edit/${selectedVendorId}/`;
+        } else {
+            editButton.classList.add('disabled');
+            editButton.href = '#';
+        }
+
+        // Delete button is enabled if a vendor OR a note is selected
+        if (selectedVendorId || selectedNoteId) {
+            deleteButton.classList.remove('disabled');
+        } else {
+            deleteButton.classList.add('disabled');
+        }
+    }
+    
+    function escapeHTML(str) {
+        if (str === null || str === undefined) {
+            return '';
+        }
+        return str.toString().replace(/[&<>"']/g, function(match) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[match];
+        });
+    }
+});
+</script>
+
+</html>

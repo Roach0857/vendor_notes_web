@@ -81,6 +81,7 @@ else:
 # Application definition
 
 INSTALLED_APPS = [
+    "vendor_notes.apps.VendorNotesConfig",
     "polls.apps.PollsConfig",
     "django.contrib.admin",
     "django.contrib.auth",
