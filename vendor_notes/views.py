@@ -91,3 +91,12 @@ def api_get_notes(request, vendor_id):
     vendor = get_object_or_404(VendorModel, id=vendor_id)
     notes = vendor.notes.order_by('-date').values('id', 'title', 'content', 'date')
     return JsonResponse(list(notes), safe=False)
+
+def check_vendor_name(request):
+    """
+    API endpoint to check if the specified vendor name already exists. , sorted by date.
+    Returns data in bool.
+    """
+    vendor_name = request.GET.get('name', None)
+    exists = VendorModel.objects.filter(vendor_name__iexact=vendor_name).exists() if vendor_name else False
+    return JsonResponse({'exists': exists})

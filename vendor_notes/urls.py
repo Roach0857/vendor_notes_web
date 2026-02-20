@@ -25,4 +25,7 @@ urlpatterns = [
 
     # Action to delete a note
     path("api/note/delete/<int:note_id>/", views.note_delete, name="note_delete"),
+    
+    # Check if the specified vendor name already exists
+    path('api/check_vendor_name/', views.check_vendor_name, name='check_vendor_name'),
 ]
