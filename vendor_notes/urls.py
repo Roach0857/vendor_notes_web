@@ -1,6 +1,5 @@
 from django.urls import path
 from . import views
-
 app_name = "vendor_notes"
 
 urlpatterns = [
@@ -28,4 +27,7 @@ urlpatterns = [
     
     # Check if the specified vendor name already exists
     path('api/check_vendor_name/', views.check_vendor_name, name='check_vendor_name'),
+    
+    path('api/export_excel/', views.export_excel, name='export_excel'),
+    path('api/import_data/', views.import_data, name='import_data'),
 ]
