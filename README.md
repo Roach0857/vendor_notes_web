@@ -67,15 +67,39 @@ Follow these steps to get the project running on your local machine.
     python3 manage.py migrate
     ```
 
-6. **Run the Development Server**:
+6. **Collect Static Files**:
 
-    Start the local development server:
+    Collect static files by running Django collectstatic:
+
+    ```bash
+    python3 manage.py collectstatic
+    ```
+
+7. **Setup the Development Environment Variable**:
+
+    ```bash
+    export GOOGLE_CLOUD_PROJECT=crafty-chiller-484010-j7
+    export USE_CLOUD_SQL_AUTH_PROXY=true
+    export DEBUG=true
+    ```
+
+8. **Start the Cloud SQL Auth Proxy**:
+
+    In a separate terminal:
+
+    ```bash
+    ./cloud-sql-proxy crafty-chiller-484010-j7:us-central1:roach-postgresql-dev
+    ```
+
+9. **Run the Development Server**:
+
+    Back to the origin terminal, Start the local development server:
 
     ```bash
     python3 manage.py runserver
     ```
 
-7. **Access the Application**:
+10. **Access the Application**:
 
     Open your web browser and navigate to `http://127.0.0.1:8000/vendor_notes/`.
 
